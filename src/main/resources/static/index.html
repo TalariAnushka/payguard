@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PayGuard — never charge twice</title>
+<style>
+ body{font-family:system-ui,sans-serif;background:#1d1025;color:#f7eefc;margin:0;padding:24px}
+ .card{max-width:640px;margin:auto;background:#2a1738;border:1px solid #6d4a8a;border-radius:16px;padding:24px}
+ h1{margin:0 0 4px}.sub{color:#d8bfe8}
+ button{background:#e754a8;color:white;border:0;border-radius:10px;padding:12px 16px;margin:6px 6px 0 0;cursor:pointer;font-size:15px}
+ button.alt{background:#6d4a8a} button.kill{background:#c0392b}
+ #counter{font-size:56px;font-weight:800;color:#7dffb2}
+ pre{background:#160a1e;padding:12px;border-radius:10px;overflow:auto;min-height:90px}
+</style></head><body><div class="card">
+<h1>🛡️ PayGuard</h1>
+<p class="sub">Pay ₹500. Tap again. Kill the server mid-payment.<br>Money should move <b>only once</b>.</p>
+<div>Double charges</div><div id="counter">0</div>
+<button onclick="pay(false)">Pay ₹500</button>
+<button class="alt" onclick="pay(true)">Tap Pay again (same key)</button>
+<button class="kill" onclick="kill()">💥 Kill server mid-payment</button>
+<button class="alt" onclick="reconcile()">Reconcile with bank</button>
+<pre id="log">Ready.</pre>
+</div><script>
+let key=null;
+const log=o=>document.getElementById('log').textContent=typeof o==='string'?o:JSON.stringify(o,null,2);
+async function stats(){const s=await(await fetch('/api/stats')).json();
+ document.getElementById('counter').textContent=s.doubleCharges;return s;}
+async function pay(again){
+ if(!again||!key)key='demo-'+crypto.randomUUID();
+ const r=await fetch('/payments',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':key},
+  body:JSON.stringify({merchant:'demo-shop',amount:50000,currency:'INR'})});
+ log({payment:await r.json(),stats:await stats()});}
+async function kill(){log('Server killed after bank charged... recovering...');
+ const r=await fetch('/api/demo/kill',{method:'POST'});log(await r.json());await stats();}
+async function reconcile(){const csv=await(await fetch('/bank-statement.csv')).text();
+ const r=await fetch('/reconciliation',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({csv})});log(await r.json());}
+stats();
+</script></body></html>
