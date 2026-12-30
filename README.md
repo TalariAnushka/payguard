@@ -74,23 +74,6 @@ Postgres: `--spring.profiles.active=postgres` (see `application-postgres.propert
 - `web/Controllers.java` — REST API
 - `src/test/.../PayGuardTest.java` — duplicate, conflict, crash-recovery, 100-concurrent, chaos
 
-## Interview Q&A (say it simple)
-- **Crash after bank charges, before you save?** Payment stays `PENDING`/
-  `UNKNOWN`. Recovery job asks the bank with the same fixed payment ID.
-  Bank says charged → mark `SUCCESS`, write ledger once. No second charge.
-- **Why UNKNOWN, not FAILED, on timeout?** Timeout means "I don't know".
-  FAILED would let the user pay again and get charged twice.
-- **Why DB unique constraint, not a check in code?** Two requests at the same
-  time both pass a code check. The database constraint is atomic — one wins.
-- **Why outbox, not publish to Kafka directly?** Crash between DB save and
-  Kafka publish loses the event. Outbox saves event + payment in one
-  transaction; publisher retries until Kafka accepts.
-- **Why ledger debit+credit?** Money never appears or disappears. If totals
-  don't balance, something is wrong and reconciliation finds it.
-- **Is this a new idea?** No — Stripe/Razorpay idempotency keys, Juspay
-  Hyperswitch, Modern Treasury do this in production. I built the hard core
-  myself in Java to understand it, with a kill-server demo and chaos tests.
-
 ## Limits
 Fake bank, single-node demo, H2 locally, Kafka publisher simulated by the
 outbox table. Real system needs Postgres, real Kafka producer, bank
