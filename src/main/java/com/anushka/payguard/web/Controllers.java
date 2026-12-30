@@ -24,6 +24,16 @@ class PaymentController {
                                      body.currency(), body.bankMode());
     }
 
+    /** App history: all payments, newest first. */
+    @GetMapping("/payments")
+    List<Map<String, Object>> list() {
+        return service.listPayments().stream().map(p -> Map.<String, Object>of(
+            "id", p.getId(), "merchant", p.getMerchant(), "amount", p.getAmount(),
+            "currency", p.getCurrency(), "status", p.getStatus().name(),
+            "idempotencyKey", p.getIdempotencyKey(),
+            "createdAt", p.getCreatedAt().toString())).toList();
+    }
+
     @GetMapping("/payments/{id}")
     ResponseEntity<?> get(@PathVariable String id) {
         return service.getPayment(id)
@@ -93,6 +103,13 @@ class AdminController {
         return Map.of("crashed_payment", crashed, "recovered", recovered,
                       "stats", service.stats());
     }
+}
+
+/** React checkout app (frontend/, built into static/app/). */
+@org.springframework.stereotype.Controller
+class AppController {
+    @GetMapping({"/app", "/app/", "/dashboard", "/dashboard/"})
+    String app() { return "forward:/app/index.html"; }
 }
 
 @RestControllerAdvice

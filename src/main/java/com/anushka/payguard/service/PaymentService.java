@@ -112,6 +112,13 @@ public class PaymentService {
 
     public Optional<Payment> getPayment(String pid) { return payments.findById(pid); }
 
+    /** Dashboard list, newest first. */
+    public List<Payment> listPayments() {
+        return payments.findAll().stream()
+            .sorted(Comparator.comparing(Payment::getCreatedAt).reversed())
+            .collect(Collectors.toList());
+    }
+
     /** Recovery job: stuck PENDING/UNKNOWN -> ask bank with same payment ID. */
     @Scheduled(fixedDelay = 30_000)
     public List<Map<String, String>> runRecovery() {

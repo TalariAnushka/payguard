@@ -28,7 +28,8 @@ kill-server demo UNKNOWN -> recovery -> SUCCESS, doubleCharges=0.
 ## Stack
 Java 21 · Spring Boot 3.3 · Spring Data JPA · H2 (local) / PostgreSQL
 (profile) · Redis + Kafka in `docker-compose.yml` (production-shaped;
-outbox publisher marks events sent locally)
+outbox publisher marks events sent locally) · **React + Vite checkout app**
+(`frontend/`)
 
 ## How it works
 1. App sends payment with a unique **Idempotency-Key**.
@@ -53,6 +54,7 @@ duplicates**, because Redis can lose data. Money is integer paise, never floats.
 ## Run
 ```bash
 mvn spring-boot:run        # http://localhost:8000  (demo: Pay / Tap again / Kill server)
+                           # React checkout app: http://localhost:8000/app/
 mvn test                   # tests incl. 100 concurrent identical = 1 charge
 mvn test -Dchaos.n=20000   # bigger chaos test (20% duplicates, 5% crash-after-charge)
 docker compose up --build  # app + Postgres + Redis + Kafka
@@ -60,9 +62,25 @@ docker compose up --build  # app + Postgres + Redis + Kafka
 Needs JDK 21 + Maven 3.9. Local run uses H2 in-memory, nothing to install.
 Postgres: `--spring.profiles.active=postgres` (see `application-postgres.properties`).
 
+## React checkout app
+
+`frontend/` is a Vite + React mobile checkout app: shop checkout with
+UPI/card, Pay, app-freeze tap-again (duplicate blocked), kill-server
+simulation, UNKNOWN recovery, success receipt charged once, and payment
+history. It talks to the Spring Boot APIs; if the backend is off it
+switches to clearly labelled demo data in the browser.
+
+```bash
+cd frontend && npm install
+npm run dev     # http://localhost:5173/app/ (API proxied to :8000)
+npm run build   # builds into src/main/resources/static/app/,
+                # so Spring Boot serves it at /app/
+```
+
+![PayGuard checkout app](frontend/preview/app.png)
 ## API
 - `POST /payments` header `Idempotency-Key: <key>` body `{"merchant":"shop","amount":50000}` (paise)
-- `GET /payments/{id}` · `POST /charge` (fake bank) · `GET /charge/{paymentId}`
+- `GET /payments` (list, newest first) · `GET /payments/{id}` · `POST /charge` (fake bank) · `GET /charge/{paymentId}`
 - `POST /recovery/run` · `POST /outbox/publish` · `POST /reconciliation` `{"csv":"..."}`
 - `GET /api/stats` · `POST /api/demo/kill` (crash-after-charge simulation)
 - `GET /bank-statement.csv`
