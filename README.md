@@ -67,13 +67,6 @@ Postgres: `--spring.profiles.active=postgres` (see `application-postgres.propert
 - `GET /api/stats` · `POST /api/demo/kill` (crash-after-charge simulation)
 - `GET /bank-statement.csv`
 
-## Code map (explain it in this order)
-- `model/Payment.java` — unique constraint, the heart of idempotency
-- `service/PaymentService.java` — PENDING → bank → SUCCESS/UNKNOWN, recovery, ledger, outbox, reconciliation
-- `service/FakeBankService.java` — bank that remembers payment IDs, crash modes
-- `web/Controllers.java` — REST API
-- `src/test/.../PayGuardTest.java` — duplicate, conflict, crash-recovery, 100-concurrent, chaos
-
 ## Limits
 Fake bank, single-node demo, H2 locally, Kafka publisher simulated by the
 outbox table. Real system needs Postgres, real Kafka producer, bank
